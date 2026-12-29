@@ -1,6 +1,5 @@
-# Fleet host prerequisites: Herdr, treehouse, no-mistakes, Pi, and the axi CLIs
-# (lavish-axi included), all at exact pinned versions. Fleet needs no-mistakes
-# and lavish, so enabling fleet brings both.
+# Fleet host prerequisites: Herdr, treehouse, no-mistakes, Pi, and the axi CLIs,
+# all at exact pinned versions.
 { config, pkgs, lib, specialArgs, ... }:
 
 let
@@ -18,7 +17,6 @@ let
   corePins = [
     "@earendil-works/pi-coding-agent@1.6.0"
     "gh-axi@0.1.52"
-    "lavish-axi@0.1.98"
     "tasks-axi@0.2.6"
     "quota-axi@0.1.69"
   ];

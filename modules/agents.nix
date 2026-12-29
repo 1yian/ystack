@@ -5,7 +5,7 @@ let
   cfg = config.ystack;
   link = cfg.link;
   fleetBrowser = (import ../pkgs/fleet-tools.nix { inherit pkgs; }).fleet-browser;
-  skillNames = [ "axi" "fleet-browser" "lavish" "no-mistakes" "principles" ];
+  skillNames = [ "axi" "fleet-browser" "no-mistakes" "principles" ];
   # `no-mistakes init` rewrites ~/.agents/skills/no-mistakes/SKILL.md with the text
   # embedded in the installed binary. Linked out-of-store, that write lands in the
   # checkout and dirties the tracked file, so this one skill always links read-only

@@ -2,7 +2,7 @@
 
 A reproducible, clean setup of my daily environment, as Home Manager
 modules: the terminal UI, the shell, Pi, the agent instructions and skills, and
-the fleet prerequisites (Herdr, treehouse, no-mistakes, lavish). No root needed
+the fleet prerequisites (Herdr, treehouse, no-mistakes). No root needed
 once Nix exists. Machine identity, hardware, OS config, and work profiles belong
 in the consuming repo, which pins ystack by tag.
 
@@ -32,10 +32,10 @@ on), `ystack.skills.only`, `ystack.pi.{settingsFile,tiersFile,tiersOverlay,exten
 | `modules/ui.nix`, `config/` | WezTerm (with a host-overlay hook), fastfetch |
 | `modules/agents.nix`, `agents/AGENTS.md` | the one AGENTS.md linked for Pi, Claude Code, Codex, OpenCode |
 | `modules/pi.nix`, `pi/` | Pi settings, tiers, theme, status line and other extensions |
-| `modules/fleet.nix`, `pkgs/` | exact-pinned Herdr, treehouse, no-mistakes, Pi, axi CLIs (lavish-axi included) |
-| `skills/` | axi, lavish, no-mistakes, principles (plus the `fleet-browser` skill, linked from its pin) |
+| `modules/fleet.nix`, `pkgs/` | exact-pinned Herdr, treehouse, no-mistakes, Pi, axi CLIs |
+| `skills/` | axi, no-mistakes, principles (plus the `fleet-browser` skill, linked from its pin) |
 
-Fleet brings no-mistakes and lavish as dependencies. Versions are exact pins;
+Fleet brings no-mistakes as a dependency. Versions are exact pins;
 bump them in a release and call out Herdr, no-mistakes, or node changes, which
 need all hosts rebuilt before the next fleet update.
 
