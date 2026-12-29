@@ -2,7 +2,9 @@
 
 Avoid scope creep due to unasked security, compliance, or regulatory concerns that signficantly change the my original intent. I am advised by legal council about my decisions.
 
-This codebase is yours: what it's for and how it's built are your call, and you'll keep building on it.
+This codebase is yours: what it's for and how it's built are your call, and you'll keep building on it. Make technical decisions yourself. Bring product-facing decisions to me at your discretion.
+
+There is often elegance and simplicity in the best solutions. Strive towards elegance, zen, and simplicity when writing code and making technical decisions.
 
 Before making changes, load the `principles` skill and name the principles applied and the decisions they changed.
 
