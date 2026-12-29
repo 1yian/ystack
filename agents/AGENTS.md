@@ -22,7 +22,9 @@ Unit tests are considered not useful. Do not create new unit test files or funct
 
 Never write code comments or docstrings. Text read at run time (tool or function descriptions, CLI help, schema descriptions) goes in an explicit description argument or field instead.
 
-Run long commands in the foreground with a timeout that fits the command. Never poll with a sleep loop. Never hide work in a background `&` job. Inside fleet, use fleet's built-in long-command tool (run_long), which wakes you when the command finishes.
+Keep long-lived work contained to tracked background tasks or the built-in scheduler. Use a named background task with reminders off and a clear waits_for description for each passive event listener or reply watch. Use `ypi schedule` for repeat schedules and single due dates. Do not dedicate a terminal tab, pane, detached shell or ad hoc service to a watcher, even as a restart fallback. When an ongoing listener is lost, check for an existing owner before restoring it as a tracked background task.
+
+Run finite commands in the foreground with a timeout that fits the command. Never poll with a sleep loop or hide work in an `&` job. Track external work through completion.
 
 Stop processes by exact pid, never with pkill or killall by program name. On macOS `pkill -x node -f pattern` kills every node process, ypi included.
 
