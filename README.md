@@ -2,7 +2,7 @@
 
 A reproducible, clean setup of my daily environment, as Home Manager
 modules: the terminal UI, the shell, Pi, the agent instructions and skills, and
-the fleet prerequisites (Herdr, treehouse, no-mistakes, lavish). No root needed
+the fleet prerequisites (Herdr, treehouse, no-mistakes). No root needed
 once Nix exists. Machine identity, hardware, OS config, and work profiles belong
 in the consuming repo, which pins ystack by tag.
 
@@ -21,7 +21,7 @@ home-manager.users.me = {
 
 Options (`modules/`): `ystack.{shell,ui,agents,skills,pi,fleet}.enable` (default
 on), `ystack.skills.only`, `ystack.pi.{settingsFile,tiersFile,tiersOverlay,mcpServers,extensions.*}`,
-`ystack.fleet.{npmPrefix,npmExtra,herdrPiIntegration,linuxBrowser.enable}`,
+`ystack.fleet.{npmPrefix,npmExtra,herdrPiIntegration}`,
 `ystack.ui.{wezterm.localConfig,fastfetchConfig}`.
 
 ## What is in it
@@ -32,23 +32,29 @@ on), `ystack.skills.only`, `ystack.pi.{settingsFile,tiersFile,tiersOverlay,mcpSe
 | `modules/ui.nix`, `config/` | WezTerm (with a host-overlay hook), fastfetch |
 | `modules/agents.nix`, `agents/AGENTS.md` | the one AGENTS.md linked for Pi, Claude Code, Codex, OpenCode |
 | `modules/pi.nix`, `pi/` | Pi settings, tiers, theme, status line and other extensions |
-| `modules/fleet.nix`, `pkgs/` | exact-pinned Herdr, treehouse, no-mistakes, Pi, axi CLIs (lavish-axi included) |
-| `skills/` | axi, lavish, no-mistakes, principles, appllama-usage, appllama-app-design-skill |
+| `modules/fleet.nix`, `pkgs/` | exact-pinned Herdr, treehouse, no-mistakes, Pi, axi CLIs |
+| `skills/` | axi, no-mistakes, principles (plus the `fleet-browser` skill, linked from its pin) |
 
-Fleet brings no-mistakes and lavish as dependencies. Versions are exact pins;
+Fleet brings no-mistakes as a dependency. Versions are exact pins;
 bump them in a release and call out Herdr, no-mistakes, or node changes, which
 need all hosts rebuilt before the next fleet update.
+
+On Linux, activation reconciles all fleet npm pins plus `ystack.fleet.npmExtra`
+into `ystack.fleet.npmPrefix` (default `~/.local`), so an existing npm install
+there is upgraded in place. On macOS, fleet tools remain separately installed.
+
+fleet-browser (private repo) is pinned by commit and tree hash with an
+eval-time `builtins.fetchTree`, because a fixed-output GitHub fetch cannot
+authenticate; the first evaluation on a host needs git access to it (`gh auth
+setup-git`). Only its skill is linked here. The service and the `fleet-browser`
+CLI (which brings its own pinned agent-browser) are installed per that repo's
+README.
 
 ## Skills
 
 `principles` is an index: `SKILL.md` lists each principle with a one-line rule
 and links its own file, loaded on demand. The layout follows pstack's
 principles (cursor/plugins, `pstack/`, MIT).
-
-`appllama-usage` and `appllama-app-design-skill` are vendored unchanged from
-[Appllama/appllama-skills](https://github.com/Appllama/appllama-skills) at
-`dd5caaec3d5d50ad7fc0324da238119c6b7c3707` (`skills/`, MIT, with its `LICENSE`
-beside each). They need the Appllama MCP connection, which is set up separately.
 
 ## Pi MCP servers
 

@@ -1,22 +1,22 @@
-# Fleet host prerequisites: Herdr, treehouse, no-mistakes, Pi, and the axi CLIs
-# (lavish-axi included), all at exact pinned versions. Fleet needs no-mistakes
-# and lavish, so enabling fleet brings both. On macOS these tools are installed
-# by hand today; the pinned builds here are Linux x86_64.
-{ config, pkgs, lib, ... }:
+# Fleet host prerequisites: Herdr, treehouse, no-mistakes, Pi, and the axi CLIs,
+# all at exact pinned versions.
+{ config, pkgs, lib, specialArgs, ... }:
 
 let
   cfg = config.ystack.fleet;
   root = config.ystack.root;
   isLinux = pkgs.stdenv.hostPlatform.isLinux;
+  isDarwin = pkgs.stdenv.hostPlatform.isDarwin;
   tools = import ../pkgs/fleet-tools.nix { inherit pkgs; };
+  p620 = isLinux && (specialArgs.hostname or null) == "p620";
+  noMistakes = if p620 then pkgs.callPackage ../pkgs/no-mistakes-signal-guard.nix { } else tools.no-mistakes;
+  daemonRoot = "${config.home.homeDirectory}/.no-mistakes";
+  daemonInstance = builtins.substring 0 8 (builtins.hashString "sha256" daemonRoot);
   # Exact pins. Bump deliberately; Herdr, no-mistakes, and node changes need a
   # coordinated all-host rollout (herdr machine add refuses a mismatched server).
   corePins = [
-    "@earendil-works/pi-coding-agent@1.5.2"
-    "gh-axi@0.1.51"
-    "chrome-devtools-axi@0.1.46"
-    "chrome-devtools-mcp@1.12.0"
-    "lavish-axi@0.1.96"
+    "@earendil-works/pi-coding-agent@1.6.0"
+    "gh-axi@0.1.52"
     "tasks-axi@0.2.6"
     "quota-axi@0.1.69"
   ];
@@ -27,26 +27,31 @@ in
     npmPrefix = lib.mkOption {
       type = lib.types.str;
       default = "${config.home.homeDirectory}/.local";
-      description = "Global npm prefix the pinned CLIs are installed into (Linux).";
+      description = "Global npm prefix for the pinned CLIs (Linux).";
     };
     npmExtra = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = [ ];
       example = [ "vercel@64.2.0" ];
-      description = "Extra exact npm pins reconciled together with the core pins.";
+      description = "Extra exact npm pins reconciled together with the core pins (Linux).";
     };
     herdrPiIntegration = lib.mkOption {
       type = lib.types.bool;
       default = true;
       description = "Install Herdr's own Pi integration when missing (Linux).";
     };
-    linuxBrowser.enable = lib.mkEnableOption "headless Chrome wired to chrome-devtools-axi (Linux)";
   };
 
   config = lib.mkIf cfg.enable (lib.mkMerge [
     {
-      # Seed a writable default, not a read-only link: Herdr's Settings saves it.
-      # Existing local preferences are never overwritten.
+      home.activation.ystackNpmPins = lib.mkIf isLinux (
+        lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+          run env PATH="${pkgs.nodejs}/bin:${pkgs.bash}/bin:$PATH" \
+            ${pkgs.bash}/bin/bash ${root}/bin/npm-pins.sh \
+            ${lib.escapeShellArgs ([ cfg.npmPrefix ] ++ corePins ++ cfg.npmExtra)}
+        ''
+      );
+      home.sessionPath = lib.mkIf (cfg.npmPrefix != "${config.home.homeDirectory}/.local") [ "${cfg.npmPrefix}/bin" ];
       home.activation.ystackHerdrDefaults = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
         if [[ ! -e "$HOME/.config/herdr/config.toml" ]]; then
           run mkdir -p "$HOME/.config/herdr"
@@ -54,21 +59,18 @@ in
         fi
       '';
     }
+    (lib.mkIf isDarwin {
+      home.packages = [ pkgs.nodejs ];
+    })
     (lib.mkIf isLinux {
       home.packages = [
         tools.herdr
         tools.treehouse
-        tools.no-mistakes
+        noMistakes
         pkgs.nodejs
         pkgs.gh
         pkgs.zstd
       ];
-      home.activation.ystackNpmPins = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-        run env PATH="${pkgs.nodejs}/bin:${pkgs.bash}/bin:$PATH" \
-          ${pkgs.bash}/bin/bash ${root}/bin/npm-pins.sh \
-          ${lib.escapeShellArgs ([ cfg.npmPrefix ] ++ corePins ++ cfg.npmExtra)}
-      '';
-      home.sessionPath = lib.mkIf (cfg.npmPrefix != "${config.home.homeDirectory}/.local") [ "${cfg.npmPrefix}/bin" ];
       # Fleet reads Pi pane state from Herdr's own Pi integration (herdr-agent-state.ts).
       home.activation.ystackHerdrPiIntegration = lib.mkIf cfg.herdrPiIntegration (
         lib.hm.dag.entryAfter [ "writeBoundary" ] ''
@@ -92,17 +94,11 @@ in
         fi
       '';
     })
-    (lib.mkIf (isLinux && cfg.linuxBrowser.enable) {
-      home.packages = [ pkgs.google-chrome ];
-      home.sessionVariables = {
-        # Use Chrome's namespace sandbox; Nix cannot provide a root-setuid helper.
-        CHROME_DEVTOOLS_AXI_CHROME_ARGS = "--disable-setuid-sandbox";
-        CHROME_DEVTOOLS_AXI_MCP_PATH = "${config.home.homeDirectory}/.local/libexec/chrome-devtools-mcp.mjs";
-      };
-      # Puppeteer assumes /opt/google/chrome/chrome on Linux; hand the pinned MCP HM's Chrome.
-      home.file.".local/libexec/chrome-devtools-mcp.mjs".text = ''
-        process.argv.push("--executablePath", "${lib.getExe pkgs.google-chrome}");
-        await import("${cfg.npmPrefix}/lib/node_modules/chrome-devtools-mcp/build/src/bin/chrome-devtools-mcp.js");
+    (lib.mkIf p620 {
+      home.file.".config/systemd/user/no-mistakes-daemon-${daemonInstance}.service.d/10-ystack-package.conf".text = ''
+        [Service]
+        ExecStart=
+        ExecStart=${lib.getExe noMistakes} daemon run --root "${daemonRoot}"
       '';
     })
   ]);
