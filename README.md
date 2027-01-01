@@ -20,7 +20,7 @@ home-manager.users.me = {
 ```
 
 Options (`modules/`): `ystack.{shell,ui,agents,skills,pi,fleet}.enable` (default
-on), `ystack.skills.only`, `ystack.pi.{settingsFile,tiersFile,tiersOverlay,extensions.*}`,
+on), `ystack.skills.only`, `ystack.pi.{settingsFile,tiersFile,tiersOverlay,mcpServers,extensions.*}`,
 `ystack.fleet.{npmPrefix,npmExtra,herdrPiIntegration}`,
 `ystack.ui.{wezterm.localConfig,fastfetchConfig}`.
 
@@ -55,6 +55,21 @@ README.
 `principles` is an index: `SKILL.md` lists each principle with a one-line rule
 and links its own file, loaded on demand. The layout follows pstack's
 principles (cursor/plugins, `pstack/`, MIT).
+
+## Pi MCP servers
+
+`ystack.pi.mcpServers` declares servers in Pi's own `mcpServers` shape. ystack
+declares none; the consuming repo does, per host:
+
+```nix
+ystack.pi.mcpServers.docs = { url = "https://example.com/mcp"; exposure = "deferred"; };
+```
+
+Each switch merges them into `~/.pi/agent/mcp.json` (created if missing): a
+declared name replaces that entry, and servers added by `pi mcp add`, plus other
+top-level keys, are kept. The file stays a regular file because Pi writes it, and
+nothing is written while the option is empty. Put no credentials here (they land
+in the Nix store); OAuth servers sign in with `pi mcp login <name>`.
 
 ## Modes
 
